@@ -9,7 +9,7 @@ const userSignupSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters long"),
     email: z.string().email("Invalid email format"),
     // Phone is optional for regular user signup
-    phone: z.string().regex(/^\+?\d{10,15}$/, "Invalid phone number format (10-15 digits, optional +)").optional().or(z.literal('')),
+    phone: z.string().regex(/^\+?[\d\s-]{8,20}$/, "Invalid phone number format (8-20 digits, optional +)").optional().or(z.literal('')),
     password: z.string().min(8, "Password must be at least 8 characters long"),
     // 'company' field is explicitly omitted for regular user signup
 });

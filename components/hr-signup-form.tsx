@@ -23,12 +23,34 @@ import { useRouter } from "next/navigation"
 import { signIn } from "next-auth/react"
 import { Eye, EyeOff } from "lucide-react"
 
+const COUNTRY_CODES = [
+  { code: "+91", country: "India", flag: "🇮🇳" },
+  { code: "+1", country: "US/Canada", flag: "🇺🇸" },
+  { code: "+44", country: "UK", flag: "🇬🇧" },
+  { code: "+61", country: "Australia", flag: "🇦🇺" },
+  { code: "+971", country: "UAE", flag: "🇦🇪" },
+  { code: "+49", country: "Germany", flag: "🇩🇪" },
+  { code: "+33", country: "France", flag: "🇫🇷" },
+  { code: "+65", country: "Singapore", flag: "🇸🇬" },
+  { code: "+81", country: "Japan", flag: "🇯🇵" },
+  { code: "+86", country: "China", flag: "🇨🇳" },
+  { code: "+55", country: "Brazil", flag: "🇧🇷" },
+  { code: "+7", country: "Russia", flag: "🇷🇺" },
+  { code: "+27", country: "South Africa", flag: "🇿🇦" },
+  { code: "+34", country: "Spain", flag: "🇪🇸" },
+  { code: "+39", country: "Italy", flag: "🇮🇹" },
+  { code: "+41", country: "Switzerland", flag: "🇨🇭" },
+  { code: "+31", country: "Netherlands", flag: "🇳🇱" },
+  { code: "+966", country: "Saudi Arabia", flag: "🇸🇦" },
+]
+
 export function SignUpForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
+  const [countryCode, setCountryCode] = useState("+91")
   const [phone, setPhone] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -56,6 +78,8 @@ export function SignUpForm({
     setIsLoading(true)
     setError(null)
 
+    const fullPhone = phone ? (phone.startsWith("+") ? phone : `${countryCode}${phone.replace(/^0+/, "").trim()}`) : ""
+
     try {
       const res = await fetch("/api/hr/signup", {
         method: "POST",
@@ -65,7 +89,7 @@ export function SignUpForm({
         body: JSON.stringify({
           name,
           email,
-          phone,
+          phone: fullPhone,
           company,
           password,
         }),
@@ -134,14 +158,32 @@ export function SignUpForm({
 
                 <div className="grid gap-3">
                   <Label htmlFor="phone">Phone</Label>
-                  <Input
-                    id="phone"
-                    type="tel"
-                    placeholder="98909887534"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
+                  <div className="flex gap-2">
+                    <Select value={countryCode} onValueChange={setCountryCode}>
+                      <SelectTrigger className="w-[105px] shrink-0">
+                        <SelectValue placeholder="+91" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-60">
+                        {COUNTRY_CODES.map((item) => (
+                          <SelectItem key={item.code} value={item.code}>
+                            <span className="flex items-center gap-1.5">
+                              <span>{item.flag}</span>
+                              <span>{item.code}</span>
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="9890988753"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className="flex-1"
+                    />
+                  </div>
                 </div>
 
                 <div className="grid gap-3">

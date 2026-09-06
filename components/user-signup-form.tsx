@@ -11,11 +11,39 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select'
 import Link from 'next/link'
 import { useState } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
+
+const COUNTRY_CODES = [
+    { code: "+91", country: "India", flag: "🇮🇳" },
+    { code: "+1", country: "US/Canada", flag: "🇺🇸" },
+    { code: "+44", country: "UK", flag: "🇬🇧" },
+    { code: "+61", country: "Australia", flag: "🇦🇺" },
+    { code: "+971", country: "UAE", flag: "🇦🇪" },
+    { code: "+49", country: "Germany", flag: "🇩🇪" },
+    { code: "+33", country: "France", flag: "🇫🇷" },
+    { code: "+65", country: "Singapore", flag: "🇸🇬" },
+    { code: "+81", country: "Japan", flag: "🇯🇵" },
+    { code: "+86", country: "China", flag: "🇨🇳" },
+    { code: "+55", country: "Brazil", flag: "🇧🇷" },
+    { code: "+7", country: "Russia", flag: "🇷🇺" },
+    { code: "+27", country: "South Africa", flag: "🇿🇦" },
+    { code: "+34", country: "Spain", flag: "🇪🇸" },
+    { code: "+39", country: "Italy", flag: "🇮🇹" },
+    { code: "+41", country: "Switzerland", flag: "🇨🇭" },
+    { code: "+31", country: "Netherlands", flag: "🇳🇱" },
+    { code: "+966", country: "Saudi Arabia", flag: "🇸🇦" },
+];
 
 export function SignUpForm({
     className,
@@ -23,6 +51,7 @@ export function SignUpForm({
 }: React.ComponentPropsWithoutRef<"div">) {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
+    const [countryCode, setCountryCode] = useState("+91");
     const [phone, setPhone] = useState(""); // Phone is optional for users based on schema
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
@@ -35,13 +64,15 @@ export function SignUpForm({
         setIsLoading(true);
         setError(null);
 
+        const fullPhone = phone ? (phone.startsWith("+") ? phone : `${countryCode}${phone.replace(/^0+/, '').trim()}`) : "";
+
         try {
             const response = await fetch("/api/user/signup", { // API route for regular user signup
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ name, email, phone, password }),
+                body: JSON.stringify({ name, email, phone: fullPhone, password }),
             });
 
             const data = await response.json();
@@ -160,14 +191,31 @@ export function SignUpForm({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="phone">Phone</Label>
-                                    <Input
-                                        id="phone"
-                                        type="tel" // Changed to tel
-                                        placeholder="9898758788"
-                                        required 
-                                        value={phone}
-                                        onChange={(e) => setPhone(e.target.value)}
-                                    />
+                                    <div className="flex gap-2">
+                                        <Select value={countryCode} onValueChange={setCountryCode}>
+                                            <SelectTrigger className="w-[105px] shrink-0">
+                                                <SelectValue placeholder="+91" />
+                                            </SelectTrigger>
+                                            <SelectContent className="max-h-60">
+                                                {COUNTRY_CODES.map((item) => (
+                                                    <SelectItem key={item.code} value={item.code}>
+                                                        <span className="flex items-center gap-1.5">
+                                                            <span>{item.flag}</span>
+                                                            <span>{item.code}</span>
+                                                        </span>
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <Input
+                                            id="phone"
+                                            type="tel"
+                                            placeholder="9898758788"
+                                            value={phone}
+                                            onChange={(e) => setPhone(e.target.value)}
+                                            className="flex-1"
+                                        />
+                                    </div>
                                 </div>
 
                                 <div className="grid gap-2">
