@@ -22,19 +22,22 @@ export async function POST(req: NextRequest) {
 
         const validationResult = userSignupSchema.safeParse(body);
         if (!validationResult.success) {
-            console.error("Zod Validation Errors:", validationResult.error.flatten().fieldErrors);
+            const fieldErrors = validationResult.error.flatten().fieldErrors;
+            const firstError = Object.values(fieldErrors)[0]?.[0];
+            console.error("Zod Validation Errors:", fieldErrors);
             return NextResponse.json(
-                { message: "Validation Error", errors: validationResult.error.flatten().fieldErrors },
+                { message: firstError || "Validation Error", errors: fieldErrors },
                 { status: 400 }
             );
         }
 
         // Destructure data. Phone is optional.
         const { name, email, phone, password } = validationResult.data;
+        const normalizedEmail = email.toLowerCase().trim();
 
         // Check for existing user by email in the single User table
         const existingUser = await client.user.findUnique({
-            where: { email: email },
+            where: { email: normalizedEmail },
         });
 
         if (existingUser) {
@@ -46,9 +49,9 @@ export async function POST(req: NextRequest) {
         // *** Setting the role to "user" for regular user signups ***
         const newUser = await client.user.create({
             data: {
-                name,
-                email,
-                phone: phone || null, // Handle optional phone
+                name: name.trim(),
+                email: normalizedEmail,
+                phone: phone ? phone.replace(/[\s-]/g, "") : null, // Handle optional phone
                 password: hashedPassword,
                 role: "user", // Explicitly set role to "user"
                 // 'company' field is not included here, as it's optional in schema and not provided by user signup

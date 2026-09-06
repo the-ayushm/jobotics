@@ -9,7 +9,9 @@ export async function middleware(req: NextRequest) {
   const isPublicPath =
     path === "/" ||
     path.startsWith("/auth/") ||
-    path.startsWith("/api/auth");
+    path.startsWith("/api/auth") ||
+    path.startsWith("/api/hr/signup") ||
+    path.startsWith("/api/user/signup");
 
   if (isPublicPath) {
     // If authenticated user visits login/signup, redirect to their dashboard

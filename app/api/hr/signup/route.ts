@@ -8,7 +8,7 @@ import { z } from "zod";
 const hrSignupSchema = z.object({
     name: z.string().min(2, "Name must be at least 2 characters long"),
     email: z.string().email("Invalid email format"),
-    phone: z.string().regex(/^\+?\d{10,15}$/, "Invalid phone number format (10-15 digits, optional +)"),
+    phone: z.string().regex(/^\+?[\d\s-]{10,20}$/, "Invalid phone number format (10-15 digits, optional +)"),
     company: z.string().min(2, "Company name must be at least 2 characters long"),
     password: z.string().min(8, "Password must be at least 8 characters long"),
 });
@@ -19,17 +19,21 @@ export async function POST(req: NextRequest) {
 
         const validationResult = hrSignupSchema.safeParse(body);
         if (!validationResult.success) {
+            const fieldErrors = validationResult.error.flatten().fieldErrors;
+            const firstError = Object.values(fieldErrors)[0]?.[0];
             return NextResponse.json(
-                { message: "Validation Error", errors: validationResult.error.flatten().fieldErrors },
+                { message: firstError || "Validation Error", errors: fieldErrors },
                 { status: 400 }
             );
         }
 
         const { name, email, phone, company, password } = validationResult.data;
+        const normalizedEmail = email.toLowerCase().trim();
+        const cleanedPhone = phone.replace(/[\s-]/g, "");
 
         // Check for existing user by email in the single User table
         const existingUser = await client.user.findUnique({
-            where: { email: email },
+            where: { email: normalizedEmail },
         });
 
         if (existingUser) {
@@ -41,10 +45,10 @@ export async function POST(req: NextRequest) {
         // *** HERE IS WHERE THE ROLE IS SET FOR HR ***
         const newHrUser = await client.user.create({
             data: {
-                name,
-                email,
-                phone,
-                company, // Company will be stored for HR users
+                name: name.trim(),
+                email: normalizedEmail,
+                phone: cleanedPhone,
+                company: company.trim(), // Company will be stored for HR users
                 password: hashedPassword,
                 role: "hr", // Explicitly set role to "hr"
             },
@@ -62,8 +66,8 @@ export async function POST(req: NextRequest) {
             user: newHrUser,
         }, { status: 201 });
 
-    } catch (err) {
+    } catch (err: any) {
         console.error("Error in HR signup:", err);
-        return NextResponse.json({ message: "Internal server error" }, { status: 500 });
+        return NextResponse.json({ message: err?.message || "Internal server error" }, { status: 500 });
     }
 }

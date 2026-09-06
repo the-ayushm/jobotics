@@ -150,4 +150,8 @@
   select {
     cursor: pointer;
   }
+  select option {
+    background-color: var(--card);
+    color: var(--card-foreground);
+  }
 }

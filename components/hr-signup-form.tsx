@@ -10,6 +10,13 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import Link from "next/link"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -21,9 +28,12 @@ export function SignUpForm({
 }: React.ComponentProps<"div">) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
-  const [phone, setPhone] = useState('')
+  const [phone, setPhone] = useState("")
   const [password, setPassword] = useState("")
   const [company, setCompany] = useState("")
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
   const companies = [
     "Google",
     "Microsoft",
@@ -36,38 +46,53 @@ export function SignUpForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const res = await fetch("/api/hr/signup", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        name,
-        email,
-        phone,
-        company,
-        password
+    if (!company) {
+      setError("Please select a company.")
+      return
+    }
+
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const res = await fetch("/api/hr/signup", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          company,
+          password,
+        }),
       })
-    })
-    const data = await res.json()
-    if (res.ok) {
-      console.log("Signup successful !", data)
-      const signInResult = await signIn("credentials", {
-        email,
-        password,
-        role: "hr",
-        redirect: false
-      })
-      if (signInResult?.error) {
-        console.log("Sign in failed!", signInResult.error)
-        router.push("/auth/hr/signin")
+      const data = await res.json()
+      if (res.ok) {
+        console.log("Signup successful!", data)
+        const signInResult = await signIn("credentials", {
+          email,
+          password,
+          role: "hr",
+          redirect: false,
+        })
+        if (signInResult?.error) {
+          console.log("Sign in failed!", signInResult.error)
+          router.push("/auth/hr/signin")
+        } else {
+          console.log("Sign in successful!", signInResult)
+          router.push("/dashboard/hr")
+        }
       } else {
-        console.log("Sign in successful!", signInResult)
-        router.push("/dashboard/hr")
+        console.error("Signup failed:", data.message)
+        setError(data.message || "Signup failed! Please try again.")
       }
-    } else {
-      console.log("Signup failed!", data.message)
-      alert("Signup failed!")
+    } catch (err: any) {
+      console.error("Signup network error:", err)
+      setError("Failed to connect to server. Please try again.")
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -80,19 +105,16 @@ export function SignUpForm({
         <CardContent>
           <form onSubmit={handleSubmit}>
             <div className="grid gap-2">
-              <div className="flex flex-col gap-5">
-              </div>
               <div className="grid gap-6">
                 <div className="grid gap-3">
                   <Label htmlFor="name">Full Name</Label>
                   <Input
                     id="name"
                     type="text"
-                    placeholder="john doe"
+                    placeholder="John Doe"
                     required
-                    onChange={(e) => {
-                      setName(e.target.value)
-                    }}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
                   />
                 </div>
 
@@ -103,9 +125,8 @@ export function SignUpForm({
                     type="email"
                     placeholder="m@example.com"
                     required
-                    onChange={(e) => {
-                      setEmail(e.target.value)
-                    }}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
 
@@ -116,44 +137,51 @@ export function SignUpForm({
                     type="tel"
                     placeholder="98909887534"
                     required
-                    onChange={(e) => {
-                      setPhone(e.target.value)
-                    }}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
                   />
                 </div>
 
                 <div className="grid gap-3">
                   <Label htmlFor="company">Company</Label>
-                  <select
-                    id="company"
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                    required
-                    className="border rounded h-10 px-3"
-                  >
-                    <option value="">Select a company</option>
-                    {companies.map((comp) => (
-                      <option key={comp} value={comp}>
-                        {comp}
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={company} onValueChange={setCompany} required>
+                    <SelectTrigger id="company" className="w-full">
+                      <SelectValue placeholder="Select a company" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {companies.map((comp) => (
+                        <SelectItem key={comp} value={comp}>
+                          {comp}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="grid gap-3">
                   <div className="flex items-center">
                     <Label htmlFor="password">Password</Label>
                   </div>
-                  <Input id="password" type="password" required
-                    onChange={(e) => {
-                      setPassword(e.target.value)
-                    }} />
+                  <Input
+                    id="password"
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
                 </div>
-                <Button type="submit" className="w-full">
-                  SignUp
+
+                {error && (
+                  <div className="bg-destructive/15 text-destructive text-sm p-3 rounded-md border border-destructive/30 text-center">
+                    {error}
+                  </div>
+                )}
+
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading ? "Signing Up..." : "SignUp"}
                 </Button>
               </div>
-              <div className="text-center text-sm">
+              <div className="text-center text-sm mt-2">
                 Already have an account?{" "}
                 <Link href="/auth/hr/signin" className="underline underline-offset-4">
                   Sign in
@@ -162,9 +190,9 @@ export function SignUpForm({
             </div>
           </form>
           <Button
-            variant="ghost" // Use a ghost variant so it doesn't stand out as much as primary login buttons
+            variant="ghost"
             onClick={() => router.push("/auth/user/signup")}
-            className="w-full text-blue-500 hover:underline cursor-pointer"
+            className="w-full text-blue-500 hover:underline cursor-pointer mt-2"
           >
             Are you a Candidate? SignUp here.
           </Button>
