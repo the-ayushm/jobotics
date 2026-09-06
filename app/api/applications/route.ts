@@ -34,15 +34,15 @@ export async function POST(req: NextRequest) {
 
         const jobExists = await client.job.findUnique({
             where: { id: jobId },
-            select: { id: true, deadline: true }
+            select: { id: true, deadline: true, status: true }
         })
 
         if (!jobExists) {
             return NextResponse.json({ message: "Job not Found!" }, { status: 404 })
         }
 
-        if (jobExists.deadline && new Date() > jobExists.deadline) {
-            return NextResponse.json({ message: 'Application deadline has passed for this job.' }, { status: 400 })
+        if (jobExists.status !== 'active') {
+            return NextResponse.json({ message: 'This job is no longer active.' }, { status: 400 })
         }
 
         const newApplication = await client.applicant.create({

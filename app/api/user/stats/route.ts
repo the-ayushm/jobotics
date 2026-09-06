@@ -65,7 +65,6 @@ export async function GET(req: Request) {
         const recentJobs = await client.job.findMany({
             where: {
                 status: 'active',
-                deadline: { gte: now },
             },
             include: {
                 postedBy: { select: { company: true, name: true } },

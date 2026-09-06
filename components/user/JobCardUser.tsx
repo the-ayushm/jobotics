@@ -41,13 +41,14 @@ export function JobCardUser({ job, onApplySuccess, hasApplied, userApplicationSt
     buttonDisabled = true;
   }
 
+  const isExpired = (job as any).status === "closed";
   const deadlinePassed = job.deadline ? new Date() > new Date(job.deadline) : false;
-  if (deadlinePassed && !isApplied) {
-    buttonText = "Deadline Passed";
+  if ((isExpired || (deadlinePassed && (job as any).status && (job as any).status !== 'active')) && !isApplied) {
+    buttonText = "Closed";
     buttonVariant = "outline";
     buttonDisabled = true;
   } else if (deadlinePassed && isApplied) {
-    buttonText = `Applied (Deadline Passed)`;
+    buttonText = `Applied`;
     buttonVariant = "secondary";
     buttonDisabled = true;
   }

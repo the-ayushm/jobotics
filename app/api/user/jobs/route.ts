@@ -21,13 +21,10 @@ export async function GET(req: Request) {
         const userId = session.user.id;
         console.log("API: Authenticated user ID:", userId);
 
-        // Fetch jobs that are 'active' and have a deadline in the future
+        // Fetch jobs that are 'active'
         const jobs = await client.job.findMany({
             where: {
                 status: 'active',
-                deadline: {
-                    gte: new Date(),
-                },
             },
             select: {
                 id: true,
