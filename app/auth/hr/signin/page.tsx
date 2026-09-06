@@ -1,9 +1,10 @@
-import { GalleryVerticalEnd } from "lucide-react"
-
-import { LoginForm } from '@/components/hr-login-form'
+import { Suspense } from "react";
+import { LoginForm } from "@/components/hr-login-form";
 
 export default function LoginPage() {
   return (
-    <LoginForm></LoginForm>
-  )
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-background text-foreground">Loading...</div>}>
+      <LoginForm />
+    </Suspense>
+  );
 }

@@ -30,12 +30,19 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Missing credentials");
         }
 
-        const user = await client.user.findUnique({
-          where: { email: credentials.email },
+        const normalizedEmail = credentials.email.trim().toLowerCase();
+
+        const user = await client.user.findFirst({
+          where: {
+            email: {
+              equals: normalizedEmail,
+              mode: "insensitive",
+            },
+          },
         });
 
         if (!user) {
-          throw new Error("Invalid credentials");
+          throw new Error("No account found with this email");
         }
 
         if (!user.password) {
@@ -45,11 +52,15 @@ export const authOptions: NextAuthOptions = {
         const passwordMatch = await bcrypt.compare(credentials.password, user.password);
 
         if (!passwordMatch) {
-          throw new Error("Invalid credentials");
+          throw new Error("Incorrect password");
         }
 
         if (user.role !== credentials.role) {
-          throw new Error(`Unauthorized role: Expected ${credentials.role}, got ${user.role}`);
+          if (credentials.role === "hr") {
+            throw new Error("This account is registered as a Candidate, not an HR. Please sign in via Candidate Login.");
+          } else {
+            throw new Error("This account is registered as an HR account, not a Candidate. Please sign in via HR Login.");
+          }
         }
 
         return {
@@ -73,8 +84,13 @@ export const authOptions: NextAuthOptions = {
 
       // If role or id is missing in token, look up the user in the database (e.g. on OAuth sign in)
       if ((!token.role || !token.id) && token.email) {
-        const dbUser = await client.user.findUnique({
-          where: { email: token.email },
+        const dbUser = await client.user.findFirst({
+          where: {
+            email: {
+              equals: token.email.trim().toLowerCase(),
+              mode: "insensitive",
+            },
+          },
           select: { id: true, role: true },
         });
         if (dbUser) {
@@ -95,6 +111,7 @@ export const authOptions: NextAuthOptions = {
   },
   pages: {
     signIn: "/auth/user/signin",
+    error: "/auth/error",
   },
   debug: process.env.NODE_ENV === "development",
 };

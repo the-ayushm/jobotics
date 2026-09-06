@@ -14,8 +14,8 @@ export async function middleware(req: NextRequest) {
     path.startsWith("/api/user/signup");
 
   if (isPublicPath) {
-    // If authenticated user visits login/signup, redirect to their dashboard
-    if (token && path.startsWith("/auth/")) {
+    // If authenticated user visits login/signup, redirect to their dashboard (except /auth/error)
+    if (token && path.startsWith("/auth/") && path !== "/auth/error") {
       const userRole = token.role;
       if (userRole === "hr") {
         return NextResponse.redirect(new URL("/dashboard/hr", req.url));

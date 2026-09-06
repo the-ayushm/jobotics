@@ -12,15 +12,15 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
-import { useState } from "react"
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react"
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -28,26 +28,38 @@ export function LoginForm({
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
+  useEffect(() => {
+    const urlEmail = searchParams.get("email");
+    if (urlEmail) {
+      setEmail(urlEmail);
+    }
+  }, [searchParams]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
 
-    const result = await signIn("credentials", {
-      redirect: true, // Let NextAuth handle the redirect
-      email,
-      password,
-      role: "hr",
-      callbackUrl: "/dashboard/hr", // Corrected path for HR dashboard
-    });
+    try {
+      const result = await signIn("credentials", {
+        redirect: false,
+        email: email.trim().toLowerCase(),
+        password,
+        role: "hr",
+      });
 
-    setIsLoading(false);
-
-    if (result?.error) {
-      setError(result.error);
-      console.error("HR Login Error:", result.error);
+      if (result?.error) {
+        setError(result.error);
+        console.error("HR Login Error:", result.error);
+      } else if (result?.ok) {
+        router.push("/dashboard/hr");
+        router.refresh();
+      }
+    } catch (err: any) {
+      setError(err?.message || "An unexpected error occurred during sign in.");
+    } finally {
+      setIsLoading(false);
     }
-    // No `router.push` here, NextAuth.js handles it.
   };
 
   return (
@@ -101,7 +113,22 @@ export function LoginForm({
                     </button>
                   </div>
                 </div>
-                {error && <p className="text-destructive text-sm text-center">{error}</p>}
+                {error && (
+                  <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive text-center space-y-2">
+                    <p className="font-medium">{error}</p>
+                    {(error.toLowerCase().includes("candidate") || error.toLowerCase().includes("user") || error.toLowerCase().includes("role")) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="w-full border-destructive/40 hover:bg-destructive/15 text-foreground font-medium"
+                        onClick={() => router.push(`/auth/user/signin?email=${encodeURIComponent(email)}`)}
+                      >
+                        Sign In as Candidate &rarr;
+                      </Button>
+                    )}
+                  </div>
+                )}
                 <Button type="submit" className="w-full" disabled={isLoading}>
                   {isLoading ? "Logging in..." : "Login"}
                 </Button>

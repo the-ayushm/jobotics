@@ -7,8 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 
 // Export the component as UserLoginForm (named export)
@@ -16,12 +16,20 @@ export function UserLoginForm({ // Renamed from LoginForm for clarity for User s
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    const urlEmail = searchParams.get("email");
+    if (urlEmail) {
+      setEmail(urlEmail);
+    }
+  }, [searchParams]);
 
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,9 +38,9 @@ export function UserLoginForm({ // Renamed from LoginForm for clarity for User s
 
     const result = await signIn("credentials", {
       redirect: false,
-      email,
+      email: email.trim().toLowerCase(),
       password,
-      role : "user"
+      role: "user"
     });
 
     setIsLoading(false);
@@ -42,6 +50,7 @@ export function UserLoginForm({ // Renamed from LoginForm for clarity for User s
       console.error("Credentials Login Error:", result.error);
     } else if (result?.ok) {
       router.push("/dashboard/user"); // Redirect regular users to their dashboard
+      router.refresh();
     }
   };
 
@@ -144,7 +153,22 @@ export function UserLoginForm({ // Renamed from LoginForm for clarity for User s
               </button>
             </div>
           </div>
-          {error && <p className="text-red-500 text-center">{error}</p>}
+          {error && (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive text-center space-y-2">
+              <p className="font-medium">{error}</p>
+              {(error.toLowerCase().includes("hr") || error.toLowerCase().includes("role")) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full border-destructive/40 hover:bg-destructive/15 text-foreground font-medium"
+                  onClick={() => router.push(`/auth/hr/signin?email=${encodeURIComponent(email)}`)}
+                >
+                  Sign In as HR &rarr;
+                </Button>
+              )}
+            </div>
+          )}
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? "Signing In..." : "Sign In with Email"}
           </Button>
