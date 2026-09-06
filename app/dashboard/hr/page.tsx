@@ -40,7 +40,7 @@ export default function HrDashboardPage() {
        {/* Render your Navbar */}
         <main className="flex-grow p-4 md:p-8 container mx-auto">
           {/* Welcome Section */}
-          <div className="mb-8 p-6 bg-card rounded-lg shadow-sm border border-border">
+          <div className="mb-8 p-6 bg-card rounded-lg shadow-sm border border-border transition-all duration-300 hover:border-primary/60 hover:shadow-md">
             <h1 className="text-3xl md:text-4xl font-bold text-foreground">
               Welcome, {session.user.name || "HR User"}!
             </h1>

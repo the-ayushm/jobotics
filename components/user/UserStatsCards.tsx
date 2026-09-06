@@ -81,7 +81,7 @@ export function UserStatsCards({ stats, loading }: UserStatsCardsProps) {
           whileHover={{ y: -4, scale: 1.02 }}
           className="cursor-default"
         >
-          <Card className="bg-card backdrop-blur-sm border border-border shadow-md hover:shadow-lg transition-all duration-200">
+          <Card className="bg-card backdrop-blur-sm border border-border shadow-md hover:shadow-lg transition-all duration-300 hover:border-primary/60">
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-sm font-medium text-muted-foreground">{card.title}</h3>

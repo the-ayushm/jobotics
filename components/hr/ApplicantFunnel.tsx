@@ -49,7 +49,7 @@ export function ApplicantFunnel() {
 
   return (
     <section className="mb-12">
-      <Card className="bg-card shadow-md border border-border">
+      <Card className="bg-card shadow-md border border-border transition-all duration-300 hover:border-primary/60 hover:shadow-lg">
         <CardHeader>
           <CardTitle className="text-2xl font-semibold text-foreground">
             Applicant Pipeline Overview

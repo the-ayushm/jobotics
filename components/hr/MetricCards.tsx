@@ -44,6 +44,7 @@ export function MetricCards() {
       trend: "Current Openings",
       icon: Briefcase,
       color: "text-blue-500",
+      hoverBorder: "hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-blue-500/15",
     },
     {
       title: "Total Applicants",
@@ -51,6 +52,7 @@ export function MetricCards() {
       trend: "All Jobs",
       icon: Users,
       color: "text-emerald-500",
+      hoverBorder: "hover:border-emerald-500 dark:hover:border-emerald-400 hover:shadow-emerald-500/15",
     },
     {
       title: "New Applicants Today",
@@ -58,6 +60,7 @@ export function MetricCards() {
       trend: "Today's Activity",
       icon: Bell,
       color: "text-amber-500",
+      hoverBorder: "hover:border-amber-500 dark:hover:border-amber-400 hover:shadow-amber-500/15",
     },
     {
       title: "Interviews Scheduled",
@@ -65,6 +68,7 @@ export function MetricCards() {
       trend: "Upcoming Calls",
       icon: CalendarCheck,
       color: "text-teal-500",
+      hoverBorder: "hover:border-teal-500 dark:hover:border-teal-400 hover:shadow-teal-500/15",
     },
     {
       title: "Hires This Month",
@@ -72,6 +76,7 @@ export function MetricCards() {
       trend: "Offers Accepted",
       icon: Award,
       color: "text-yellow-500",
+      hoverBorder: "hover:border-yellow-500 dark:hover:border-yellow-400 hover:shadow-yellow-500/15",
     },
   ];
 
@@ -92,7 +97,10 @@ export function MetricCards() {
             transition={{ duration: 0.4, delay: index * 0.08 }}
             whileHover={{ y: -4, scale: 1.02 }}
           >
-            <Card className="bg-card shadow-md border border-border h-full transition-shadow hover:shadow-lg">
+            <Card className={cn(
+              "bg-card shadow-md border border-border h-full transition-all duration-300 hover:shadow-lg cursor-pointer",
+              metric.hoverBorder
+            )}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   {metric.title}

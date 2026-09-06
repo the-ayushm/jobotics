@@ -59,7 +59,7 @@ export function UpcomingInterviews() {
 
   return (
     <section className="mb-12">
-      <Card className="bg-card shadow-md border border-border">
+      <Card className="bg-card shadow-md border border-border transition-all duration-300 hover:border-primary/60 hover:shadow-lg">
         <CardHeader className="flex flex-row items-center justify-between pb-4">
           <div>
             <CardTitle className="text-2xl font-semibold text-foreground">

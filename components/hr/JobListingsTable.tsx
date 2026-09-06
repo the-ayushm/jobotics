@@ -66,7 +66,7 @@ export function JobListingsTable() {
 
   return (
     <section className="mb-12">
-      <Card className="bg-card shadow-md border border-border">
+      <Card className="bg-card shadow-md border border-border transition-all duration-300 hover:border-primary/60 hover:shadow-lg">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
           <CardTitle className="text-2xl font-semibold text-foreground">
             Active Job Listings

@@ -35,7 +35,7 @@ export function RecentActivity() {
 
   return (
     <section className="mb-12">
-      <Card className="bg-card shadow-md border border-border">
+      <Card className="bg-card shadow-md border border-border transition-all duration-300 hover:border-primary/60 hover:shadow-lg">
         <CardHeader>
           <CardTitle className="text-2xl font-semibold text-foreground flex items-center gap-2">
             <Activity className="h-5 w-5 text-primary" /> Recent Recruitment Activity
