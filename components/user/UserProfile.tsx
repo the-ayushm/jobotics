@@ -13,6 +13,7 @@ import { Terminal, Edit, Save, XCircle, Loader2, Sparkles } from 'lucide-react';
 import { format as formatDate } from 'date-fns';
 import { toast } from 'sonner'; // For toasts
 import { Badge } from "@/components/ui/badge";
+import Image from "next/image";
 
 // Define the UserProfileData type (should match API response)
 interface UserProfileData {
@@ -204,7 +205,7 @@ export function UserProfile() {
       <CardContent className="space-y-4">
         {profile.image && (
           <div className="flex justify-center mb-4">
-            <img src={profile.image} alt="Profile" className="w-24 h-24 rounded-full object-cover border border-border" />
+            <Image src={profile.image} alt="Profile" width={96} height={96} className="w-24 h-24 rounded-full object-cover border border-border" unoptimized />
           </div>
         )}
         <form onSubmit={handleSaveProfile} className="space-y-4">

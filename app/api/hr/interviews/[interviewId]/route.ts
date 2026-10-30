@@ -37,6 +37,7 @@ export async function GET(req: NextRequest, context: { params: Record<string, st
                         jobMode: true,
                         minSalary: true,
                         maxSalary: true,
+                        postedById: true,
                     },
                 },
                 scheduledBy: {
@@ -52,6 +53,11 @@ export async function GET(req: NextRequest, context: { params: Record<string, st
 
         if (!interview) {
             return NextResponse.json({ message: 'Interview not found.' }, { status: 404 });
+        }
+
+        // Verify that the current HR either scheduled this interview or owns the job
+        if (interview.scheduledById !== session.user.id && interview.job.postedById !== session.user.id) {
+            return NextResponse.json({ message: 'Forbidden: You do not have permission to view this interview.' }, { status: 403 });
         }
 
         return NextResponse.json(interview, { status: 200 });
@@ -76,6 +82,28 @@ export async function PATCH(req: NextRequest, context: { params: Record<string, 
         const interviewId = context.params?.interviewId;
         if (!interviewId) {
             return NextResponse.json({ message: 'Interview ID is required.' }, { status: 400 });
+        }
+
+        const existingInterview = await client.interview.findUnique({
+            where: { id: interviewId },
+            select: {
+                id: true,
+                scheduledById: true,
+                job: {
+                    select: {
+                        postedById: true,
+                    },
+                },
+            },
+        });
+
+        if (!existingInterview) {
+            return NextResponse.json({ message: 'Interview not found.' }, { status: 404 });
+        }
+
+        // Verify ownership
+        if (existingInterview.scheduledById !== session.user.id && existingInterview.job.postedById !== session.user.id) {
+            return NextResponse.json({ message: 'Forbidden: You do not have permission to update this interview.' }, { status: 403 });
         }
 
         const body = await req.json();

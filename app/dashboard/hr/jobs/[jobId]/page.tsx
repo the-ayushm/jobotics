@@ -169,7 +169,7 @@ export default function JobDetailsPage() {
                     <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                     <AlertDialogDescription>
                       This action cannot be undone. This will permanently delete the job listing
-                      "{job?.jobTitle || 'this job'}" from your records.
+                      &quot;{job?.jobTitle || 'this job'}&quot; from your records.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

@@ -109,7 +109,7 @@ export function HrInterviews() {
             <Terminal className="h-4 w-4" />
             <AlertTitle>No Interviews Scheduled</AlertTitle>
             <AlertDescription>
-              You don't have any interviews scheduled yet.
+              You don&apos;t have any interviews scheduled yet.
             </AlertDescription>
           </Alert>
         ) : (

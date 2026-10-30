@@ -426,7 +426,7 @@ export default function LandingPage() {
                     ))}
                   </div>
                   <p className="text-sm text-muted-foreground italic mb-6 leading-relaxed">
-                    "{test.quote}"
+                    &ldquo;{test.quote}&rdquo;
                   </p>
                 </div>
                 <div className="flex items-center gap-3 pt-4 border-t border-border/50">

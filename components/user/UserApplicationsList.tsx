@@ -96,7 +96,7 @@ export function UserApplicationsList() {
             <Terminal className="h-4 w-4" />
             <AlertTitle>No Applications Yet</AlertTitle>
             <AlertDescription>
-              You haven't applied for any jobs yet. Browse the "Available Jobs" section to find opportunities!
+              You haven&apos;t applied for any jobs yet. Browse the &quot;Available Jobs&quot; section to find opportunities!
             </AlertDescription>
           </Alert>
         ) : (

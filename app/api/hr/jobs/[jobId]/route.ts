@@ -2,17 +2,14 @@
 export const dynamic = "force-dynamic";
 import { NextResponse, NextRequest } from 'next/server';
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth"; // Corrected import path
+import { authOptions } from "@/lib/auth";
 import { client } from '@/lib/prisma';
 
-// Define a type for the dynamic route parameters
-// This interface defines the structure of the 'params' object
 interface RouteParams {
   jobId: string;
 }
 
 // GET handler
-// FIX: Using a direct type for the context object
 export async function GET(req: NextRequest, context: { params: RouteParams }) {
   try {
     const session = await getServerSession(authOptions);
@@ -20,7 +17,7 @@ export async function GET(req: NextRequest, context: { params: RouteParams }) {
       return NextResponse.json({ message: "Unauthorized access" }, { status: 401 });
     }
 
-    const { jobId } = context.params; // Access jobId from context.params
+    const { jobId } = context.params;
     if (!jobId) {
       return NextResponse.json({ message: 'Job ID is required' }, { status: 400 });
     }
@@ -37,7 +34,8 @@ export async function GET(req: NextRequest, context: { params: RouteParams }) {
         jobDescription: true,
         deadline: true,
         status: true,
-        createdAt: true, // Changed from createdAt to postedAt as per schema
+        createdAt: true,
+        postedById: true,
         postedBy: {
           select: {
             id: true,
@@ -53,7 +51,15 @@ export async function GET(req: NextRequest, context: { params: RouteParams }) {
       return NextResponse.json({ message: 'Job not found' }, { status: 404 });
     }
 
-    return NextResponse.json(job, { status: 200 });
+    // Enforce ownership: only the HR who created the job can view its management details
+    if (job.postedById !== session.user.id) {
+      return NextResponse.json({ message: 'Forbidden: You do not have permission to view this job.' }, { status: 403 });
+    }
+
+    return NextResponse.json({
+      ...job,
+      postedAt: job.createdAt,
+    }, { status: 200 });
   } catch (error: any) {
     console.error(`Error fetching job details for ID ${context.params.jobId}:`, error);
     return NextResponse.json(
@@ -64,12 +70,11 @@ export async function GET(req: NextRequest, context: { params: RouteParams }) {
 }
 
 // PATCH (update) job details
-// FIX: Using a direct type for the context object
 export async function PATCH(req: NextRequest, context: { params: RouteParams }) {
   try {
     const { jobId } = context.params;
     const session = await getServerSession(authOptions);
-    if (!session || !session.user || session.user.role !== 'hr') {
+    if (!session || !session.user || session.user.role !== 'hr' || !session.user.id) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
@@ -106,11 +111,22 @@ export async function PATCH(req: NextRequest, context: { params: RouteParams }) 
       return NextResponse.json({ message: 'Invalid deadline date format' }, { status: 400 });
     }
 
+    // Verify ownership before updating
+    const existingJob = await client.job.findUnique({
+      where: { id: jobId },
+      select: { id: true, postedById: true },
+    });
+
+    if (!existingJob) {
+      return NextResponse.json({ message: 'Job not found' }, { status: 404 });
+    }
+
+    if (existingJob.postedById !== session.user.id) {
+      return NextResponse.json({ message: 'Forbidden: You do not have permission to edit this job.' }, { status: 403 });
+    }
+
     const updatedJob = await client.job.update({
-      where: {
-        id: jobId,
-        postedById: session.user.id,
-      },
+      where: { id: jobId },
       data: {
         jobTitle,
         numOpenings: numericNumOpenings,
@@ -123,10 +139,6 @@ export async function PATCH(req: NextRequest, context: { params: RouteParams }) 
       },
     });
 
-    if (!updatedJob) {
-      return NextResponse.json({ message: 'Job not found or unauthorized to update' }, { status: 404 });
-    }
-
     return NextResponse.json({ message: 'Job updated successfully!', job: updatedJob }, { status: 200 });
   } catch (error: any) {
     console.error(`Error updating job with ID ${context.params.jobId}:`, error);
@@ -138,11 +150,10 @@ export async function PATCH(req: NextRequest, context: { params: RouteParams }) 
 }
 
 // DELETE job by ID
-// FIX: Using a direct type for the context object
 export async function DELETE(req: NextRequest, context: { params: RouteParams }) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user || session.user.role !== 'hr') {
+    if (!session || !session.user || session.user.role !== 'hr' || !session.user.id) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
@@ -151,16 +162,23 @@ export async function DELETE(req: NextRequest, context: { params: RouteParams })
       return NextResponse.json({ message: 'Job ID is required.' }, { status: 400 });
     }
 
-    const deletedJob = await client.job.delete({
-      where: {
-        id: jobId,
-        postedById: session.user.id,
-      },
+    // Verify ownership before deleting
+    const existingJob = await client.job.findUnique({
+      where: { id: jobId },
+      select: { id: true, postedById: true },
     });
 
-    if (!deletedJob) {
-      return NextResponse.json({ message: 'Job not found or unauthorized to delete' }, { status: 404 });
+    if (!existingJob) {
+      return NextResponse.json({ message: 'Job not found' }, { status: 404 });
     }
+
+    if (existingJob.postedById !== session.user.id) {
+      return NextResponse.json({ message: 'Forbidden: You do not have permission to delete this job.' }, { status: 403 });
+    }
+
+    const deletedJob = await client.job.delete({
+      where: { id: jobId },
+    });
 
     return NextResponse.json({ message: 'Job deleted successfully!', job: deletedJob }, { status: 200 });
   } catch (error: any) {

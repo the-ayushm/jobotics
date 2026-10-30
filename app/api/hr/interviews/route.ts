@@ -5,8 +5,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { google } from 'googleapis';
 import nodemailer from 'nodemailer';
-import { format as formatDate } from 'date-fns'; // Ensure formatDate is imported if used here
-import {client} from "@/lib/prisma";
+import { format as formatDate } from 'date-fns';
+import { client } from "@/lib/prisma";
 
 // POST handler
 export async function POST(req: NextRequest) {
@@ -49,6 +49,11 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ message: 'Applicant or Job not found for scheduling.' }, { status: 404 });
         }
 
+        // Verify that the authenticated HR is the owner of this job
+        if (job.postedById !== hrUserId) {
+            return NextResponse.json({ message: 'Forbidden: You do not have permission to schedule interviews for this job.' }, { status: 403 });
+        }
+
         let startHours = 9;
         let startMinutes = 0;
         const timeMatch = interviewTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
@@ -66,6 +71,9 @@ export async function POST(req: NextRequest) {
         const interviewEnd = new Date(interviewStart.getTime() + 30 * 60 * 1000);
 
         let meetLink = '';
+        let calendarCreated = false;
+
+        // Try Google Calendar event creation if credentials are present
         if (process.env.GOOGLE_CALENDAR_CLIENT_ID && process.env.GOOGLE_REFRESH_TOKEN) {
             try {
                 const oauth2Client = new google.auth.OAuth2(
@@ -100,10 +108,16 @@ export async function POST(req: NextRequest) {
                     },
                 });
                 meetLink = eventResponse.data.hangoutLink || '';
+                calendarCreated = true;
                 console.log(`Google Meet event created: ${meetLink}`);
             } catch (calError: any) {
-                console.error("Error creating Google Meet event:", calError.message);
+                console.warn("Google Calendar event creation skipped or failed:", calError.message);
             }
+        }
+
+        // If no meetLink from Google Calendar, generate an accessible meeting room identifier
+        if (!meetLink) {
+            meetLink = `https://meet.google.com/lookup/jobotics-${applicant.id.slice(0, 8)}`;
         }
 
         const newInterview = await client.interview.create({
@@ -121,24 +135,25 @@ export async function POST(req: NextRequest) {
             },
         });
 
+        // Email Notification
+        let emailSent = false;
         const emailContent = `
-        Dear ${applicant.fullName},
+Dear ${applicant.fullName},
 
-        Your interview for the position of ${job.jobTitle} has been scheduled.
+Your interview for the position of ${job.jobTitle} has been scheduled.
 
-        **Interview Details:**
-        - **Type:** ${interviewType}
-        - **Date:** ${formatDate(parsedInterviewDate, 'PPP')}
-        - **Time:** ${interviewTime} (Asia/Kolkata Time Zone)
-        - **Interviewer(s):** HR Team
-        - **Platform:** Google Meet
-        - **Join Link:** ${meetLink || 'Google Meet link will be shared by HR prior to the call.'}
+Interview Details:
+- Type: ${interviewType}
+- Date: ${formatDate(parsedInterviewDate, 'PPP')}
+- Time: ${interviewTime} (Asia/Kolkata)
+- Platform: Google Meet
+- Join Link: ${meetLink}
 
-        Please ensure you are ready a few minutes before the scheduled time.
+Please be ready a few minutes before the scheduled time.
 
-        Best regards,
-        The ${session.user.company || 'HR Team'} at Jobotics
-        `;
+Best regards,
+${session.user.name || 'HR Team'} ${session.user.company ? `at ${session.user.company}` : 'at Jobotics'}
+`;
 
         if (process.env.GOOGLE_CALENDAR_EMAIL && process.env.GOOGLE_REFRESH_TOKEN) {
             try {
@@ -157,35 +172,38 @@ export async function POST(req: NextRequest) {
                     from: process.env.GOOGLE_CALENDAR_EMAIL,
                     to: applicant.contactEmail,
                     subject: `Interview Invitation: ${interviewType} for ${job.jobTitle}`,
+                    text: emailContent,
                     html: emailContent.replace(/\n/g, '<br/>'),
                 };
                 if (typeof session.user.email === 'string') {
                     mailOptions.cc = session.user.email;
                 }
                 await transporter.sendMail(mailOptions);
-                console.log("Email sent successfully!");
+                emailSent = true;
+                console.log("Interview invitation email sent successfully.");
             } catch (mailError: any) {
-                console.error("Error sending email:", mailError.message);
+                console.warn("Email sending notification skipped or failed:", mailError.message);
             }
         }
         
+        // Update applicant status to 'interviewed'
         await client.applicant.update({
             where: { id: applicantId },
             data: { status: 'interviewed' }
         });
 
-
-        console.log(`Interview scheduled successfully: ${newInterview.id} for applicant ${applicantId} by HR ${hrUserId}.`);
-        return NextResponse.json({ message: 'Interview scheduled and email sent successfully!', interview: newInterview, meetLink: meetLink }, { status: 201 });
+        return NextResponse.json({
+            message: 'Interview scheduled successfully!',
+            interview: newInterview,
+            meetLink,
+            calendarCreated,
+            emailSent,
+        }, { status: 201 });
 
     } catch (error: any) {
         console.error("Error scheduling interview:", error);
         if (error.code === 'P2003') {
             return NextResponse.json({ message: 'Invalid Applicant, Job, or Interviewer ID provided.' }, { status: 400 });
-        }
-        if (error.response && error.response.data && error.response.data.error) {
-            console.error("Google API Error:", error.response.data.error);
-            return NextResponse.json({ message: `Google API Error: ${error.response.data.error.message || 'Check API credentials/scopes.'}` }, { status: 500 });
         }
         return NextResponse.json(
             { message: 'Failed to schedule interview.', error: error.message || 'Unknown error' },
@@ -194,14 +212,12 @@ export async function POST(req: NextRequest) {
     } 
 }
 
-// NEW: GET handler to fetch interview listings for the HR user
+// GET handler to fetch interview listings for the HR user
 export async function GET(req: NextRequest) {
-    console.log("--- API: /api/hr/interviews GET request received ---");
     try {
         const session = await getServerSession(authOptions);
 
         if (!session || !session.user || session.user.role !== 'hr' || !session.user.id) {
-            console.warn("API: Unauthorized attempt to fetch HR interviews.");
             return NextResponse.json({ message: 'Unauthorized: Access denied.' }, { status: 401 });
         }
 
@@ -211,26 +227,26 @@ export async function GET(req: NextRequest) {
         const interviews = await client.interview.findMany({
             where: {
                 OR: [
-                    { scheduledById: hrUserId }, // Interviews scheduled by this HR
-                    { job: { postedById: hrUserId } } // Interviews for jobs posted by this HR
+                    { scheduledById: hrUserId },
+                    { job: { postedById: hrUserId } }
                 ]
             },
             include: {
-                applicant: { // Include applicant details
+                applicant: {
                     select: {
                         id: true,
                         fullName: true,
                         contactEmail: true,
                     },
                 },
-                job: { // Include job details
+                job: {
                     select: {
                         id: true,
                         jobTitle: true,
                         jobMode: true,
                     },
                 },
-                interviewer: { // Include interviewer details (if selected)
+                interviewer: {
                     select: {
                         id: true,
                         name: true,
@@ -244,7 +260,6 @@ export async function GET(req: NextRequest) {
             ],
         });
 
-        console.log(`API: Fetched ${interviews.length} interviews for HR user ${hrUserId}.`);
         return NextResponse.json(interviews, { status: 200 });
 
     } catch (error: any) {

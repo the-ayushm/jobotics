@@ -52,7 +52,7 @@ export function TestimonialsSection() {
                   </div>
                 </div>
                 <p className="text-muted-foreground leading-relaxed mb-6 italic"> {/* Uses text-muted-foreground */}
-                  "{testimonial.feedback}"
+                  &ldquo;{testimonial.feedback}&rdquo;
                 </p>
                 <div className="border-t border-border pt-4"> {/* Uses border-border */}
                   <h4 className="font-semibold text-foreground">{testimonial.name}</h4> {/* Uses text-foreground */}

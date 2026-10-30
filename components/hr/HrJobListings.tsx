@@ -92,7 +92,7 @@ export function HrJobListings() {
             <Terminal className="h-4 w-4" />
             <AlertTitle>No Job Listings</AlertTitle>
             <AlertDescription>
-              You haven't posted any job listings yet. Click "New Job" to get started!
+              You haven&apos;t posted any job listings yet. Click &quot;New Job&quot; to get started!
             </AlertDescription>
           </Alert>
         ) : (

@@ -45,7 +45,7 @@ export default function HrDashboardPage() {
               Welcome, {session.user.name || "HR User"}!
             </h1>
             <p className="text-lg text-muted-foreground mt-2">
-              Here's a summary of your recruitment activity.
+              Here&apos;s a summary of your recruitment activity.
             </p>
           </div>
 
