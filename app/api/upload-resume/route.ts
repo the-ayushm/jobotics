@@ -16,6 +16,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ message: 'Unauthorized: Authentication required.' }, { status: 401 });
   }
 
+  // Only candidates upload resumes; HR accounts must not write into candidate storage paths
+  if (session.user.role !== 'user') {
+    return NextResponse.json({ message: 'Forbidden: Only candidate accounts can upload resumes.' }, { status: 403 });
+  }
+
   const { searchParams } = new URL(request.url);
   const rawFilename = searchParams.get('filename');
 

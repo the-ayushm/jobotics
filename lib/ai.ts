@@ -53,7 +53,7 @@ export async function extractSkillsWithAI(text: string): Promise<{ skills: strin
   if (apiKey && apiKey.trim().length > 0) {
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const model = genAI.getGenerativeModel({ model: "gemini-3.8-flash" });
 
       const prompt = `Extract a comprehensive list of technical skills, programming languages, frameworks, developer tools, and domain competencies from the following resume text.
 Return ONLY a valid JSON array of strings, without any markdown formatting, code fences, or additional text.
@@ -107,7 +107,7 @@ export async function matchCandidateJobWithAI(params: {
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
       const model = genAI.getGenerativeModel({
-        model: "gemini-1.5-flash",
+        model: "gemini-3.8-flash",
         generationConfig: { responseMimeType: "application/json" }
       });
 
