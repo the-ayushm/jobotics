@@ -48,7 +48,7 @@ Jobotics is a full-stack, enterprise-grade AI recruitment platform built to stre
 - **Frontend:** React 18, TypeScript, Tailwind CSS, Radix UI primitives, Lucide Icons, Framer Motion
 - **Database & ORM:** PostgreSQL, Prisma ORM 6
 - **Authentication:** NextAuth.js v4 (JWT session strategy, Credentials with bcrypt, Google & GitHub OAuth)
-- **AI / LLM:** Google Gemini Generative AI (`@google/generative-ai`, `gemini-1.5-flash`)
+- **AI / LLM:** Google Gemini Generative AI (`@google/generative-ai`, `gemini-3.8-flash`)
 - **Document Parsing:** `pdf-parse` (PDF) and `mammoth` (DOCX)
 - **File Storage:** `@vercel/blob`
 - **Calendar & Communication:** Google Calendar API (`googleapis`), Nodemailer with OAuth2 transport
@@ -269,7 +269,7 @@ npm test
 ## Third-Party Integrations
 
 ### Google Gemini AI
-Resume parsing and candidate-job matching use Gemini (`gemini-1.5-flash`). If the API key is not configured, the platform falls back to an algorithmic keyword-matcher so candidate onboarding and job discovery remain operational.
+Resume parsing and candidate-job matching use Gemini (`gemini-3.8-flash`). If the API key is not configured, the platform falls back to an algorithmic keyword-matcher so candidate onboarding and job discovery remain operational.
 
 ### Google Calendar & Meet
 When Google OAuth credentials are provided, interview creation automatically schedules a Google Calendar event with an auto-generated Google Meet room. If Google Calendar credentials are not configured, an accessible meeting link fallback is generated without interrupting workflow.
