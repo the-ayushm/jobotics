@@ -5,8 +5,10 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { google } from 'googleapis';
 import nodemailer from 'nodemailer';
-import { format as formatDate } from 'date-fns';
 import { client } from "@/lib/prisma";
+
+// All interview times entered by HR are treated as India Standard Time.
+const INTERVIEW_TIME_ZONE = 'Asia/Kolkata';
 
 // POST handler
 export async function POST(req: NextRequest) {
@@ -65,10 +67,20 @@ export async function POST(req: NextRequest) {
             if (ampm === 'AM' && startHours === 12) startHours = 0;
         }
 
-        const interviewStart = new Date(parsedInterviewDate);
-        interviewStart.setHours(startHours, startMinutes, 0, 0);
-
-        const interviewEnd = new Date(interviewStart.getTime() + 30 * 60 * 1000);
+        // Interpret the picked day and time in Asia/Kolkata regardless of the server's own time zone.
+        // The client sends the calendar day as local midnight in ISO form (e.g. 5 Dec IST arrives as
+        // 2026-12-04T18:30:00Z), so the IST calendar date must be read back with an explicit time zone.
+        const istDate = new Intl.DateTimeFormat('en-CA', { timeZone: INTERVIEW_TIME_ZONE }).format(parsedInterviewDate); // YYYY-MM-DD
+        const toLocalDateTime = (totalMinutes: number) => {
+            // Build "YYYY-MM-DDTHH:mm:00" (no offset) by doing day arithmetic on a UTC-anchored date
+            const base = new Date(`${istDate}T00:00:00Z`);
+            const d = new Date(base.getTime() + totalMinutes * 60 * 1000);
+            return d.toISOString().slice(0, 19);
+        };
+        const startMinutesOfDay = startHours * 60 + startMinutes;
+        const interviewStartLocal = toLocalDateTime(startMinutesOfDay);
+        const interviewEndLocal = toLocalDateTime(startMinutesOfDay + 30);
+        const interviewDateLabel = new Intl.DateTimeFormat('en-IN', { timeZone: INTERVIEW_TIME_ZONE, dateStyle: 'long' }).format(parsedInterviewDate);
 
         let meetLink = '';
         let calendarCreated = false;
@@ -90,13 +102,14 @@ export async function POST(req: NextRequest) {
                     requestBody: {
                         summary: `${interviewType} Interview: ${applicant.fullName} - ${job.jobTitle}`,
                         description: `Applicant: ${applicant.fullName}\nJob: ${job.jobTitle}\nNotes: ${notes || 'N/A'}`,
+                        // dateTime without an offset is read by Google Calendar in the given timeZone
                         start: {
-                            dateTime: interviewStart.toISOString(),
-                            timeZone: 'Asia/Kolkata',
+                            dateTime: interviewStartLocal,
+                            timeZone: INTERVIEW_TIME_ZONE,
                         },
                         end: {
-                            dateTime: interviewEnd.toISOString(),
-                            timeZone: 'Asia/Kolkata',
+                            dateTime: interviewEndLocal,
+                            timeZone: INTERVIEW_TIME_ZONE,
                         },
                         attendees: [
                             { email: applicant.contactEmail },
@@ -115,10 +128,8 @@ export async function POST(req: NextRequest) {
             }
         }
 
-        // If no meetLink from Google Calendar, generate an accessible meeting room identifier
-        if (!meetLink) {
-            meetLink = `https://meet.google.com/lookup/jobotics-${applicant.id.slice(0, 8)}`;
-        }
+        // No real Meet link without a Calendar event: store null rather than an invented URL,
+        // so the UI hides the join button and the email says the link will follow.
 
         const newInterview = await client.interview.create({
             data: {
@@ -144,10 +155,11 @@ Your interview for the position of ${job.jobTitle} has been scheduled.
 
 Interview Details:
 - Type: ${interviewType}
-- Date: ${formatDate(parsedInterviewDate, 'PPP')}
+- Date: ${interviewDateLabel}
 - Time: ${interviewTime} (Asia/Kolkata)
-- Platform: Google Meet
-- Join Link: ${meetLink}
+${meetLink
+    ? `- Platform: Google Meet\n- Join Link: ${meetLink}`
+    : `- Meeting Link: will be shared with you separately by the HR team`}
 
 Please be ready a few minutes before the scheduled time.
 
@@ -195,7 +207,7 @@ ${session.user.name || 'HR Team'} ${session.user.company ? `at ${session.user.co
         return NextResponse.json({
             message: 'Interview scheduled successfully!',
             interview: newInterview,
-            meetLink,
+            meetLink: meetLink || null,
             calendarCreated,
             emailSent,
         }, { status: 201 });
