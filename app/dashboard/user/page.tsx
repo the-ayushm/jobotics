@@ -93,7 +93,7 @@ export default function UserDashboardPage() {
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-screen text-lg bg-background text-foreground">
-        Loading user dashboard......
+        Loading user dashboard.....
       </div>
     }>
       <UserDashboardInner />
